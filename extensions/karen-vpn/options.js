@@ -131,7 +131,7 @@ function aboutSection() {
       h('ul', { class: 'notes' },
         h('li', {}, h('b', {}, platform)),
         h('li', {}, 'Tiện ích chỉ chuyển lưu lượng ', h('b', {}, 'của trình duyệt'), '. Muốn cả máy (game, UDP, ứng dụng khác) đi VPN, dùng app Karen VPN với Chế độ TUN.'),
-        h('li', {}, 'Chromium không hỗ trợ SOCKS5 có mật khẩu — proxy có tài khoản hãy dùng HTTP (dòng không ghi giao thức sẽ tự dùng HTTP).'),
+        h('li', {}, 'SOCKS5 có tài khoản: chạy được trong trình duyệt Karen (Karen tự đăng nhập qua cầu nối nội bộ 127.0.0.1). Trên Chrome/Edge không hỗ trợ — hãy dùng proxy HTTP.'),
         h('li', {}, 'Proxy miễn phí không ổn định và ', h('b', {}, 'không an toàn cho dữ liệu nhạy cảm'), '. Nội dung HTTPS vẫn được mã hóa đầu-cuối.'),
         h('li', {}, 'IP được kiểm tra qua ipwho.is, ping đo tới Cloudflare (1.1.1.1) bên trong đường hầm.'),
         h('li', {}, 'Karen VPN 1.0.0 · © 2026 Karen. Mọi quyền thuộc về Karen.'))));

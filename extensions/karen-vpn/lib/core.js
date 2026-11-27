@@ -356,6 +356,8 @@
       const schemes = p.auto ? (hasAuth ? ['http'] : ['http', 'socks5']) : [p.scheme];
       for (const scheme of schemes) {
         if (cancelled) return null;
+        // Chrome/Edge can't log in to SOCKS5 (Karen can, through its local relay) → skip there
+        if (Platform.name === 'Chrome' && scheme === 'socks5' && hasAuth) continue;
         const q = { ...p, scheme };
         await Platform.apply(q, { bypass: s.bypass, killSwitch: true, webrtc: s.webrtc }, { name: 'Đang thử ' + labelOf(q), testing: true });
         await sleep(150);
