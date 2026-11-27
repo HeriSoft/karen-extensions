@@ -1,0 +1,297 @@
+/* Karen VPN — popup.  © 2026 Karen */
+'use strict';
+let S = {};          // settings
+let ST = { connected: false };
+let busy = false;
+let timer = null;
+let freeCache = null;
+
+const pingClass = (ms) => (ms == null ? '' : ms < 250 ? 'ping-good' : ms < 800 ? 'ping-mid' : 'ping-bad');
+
+function setIcons() {
+  $('#opt').innerHTML = IC.settings;
+  $('#power').innerHTML = IC.power;
+  $('#ip-refresh').innerHTML = IC.reload;
+  $('#loc-chev').innerHTML = IC.chev;
+  $('#sheet-back').innerHTML = IC.back;
+  $('#sheet-refresh').innerHTML = IC.reload;
+  $('#sheet-ping').innerHTML = IC.wave;
+  $('.gem').innerHTML = IC.gem;
+  $$('[data-ic]').forEach((e) => { e.innerHTML = IC[e.dataset.ic]; });
+}
+
+/* ── render main view ── */
+function render() {
+  document.body.classList.toggle('on', !!ST.connected && !busy);
+  document.body.classList.toggle('busy', busy);
+  $$('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === S.mode));
+  $('#tg-kill .switch').classList.toggle('on', !!S.killSwitch);
+  $('#tg-rtc .switch').classList.toggle('on', !!S.webrtc);
+  $('#cancel').hidden = !busy;
+  if (!busy) {
+    $('#status').textContent = ST.connected ? 'Đã kết nối' : 'Chưa kết nối';
+    $('#sub').textContent = ST.connected ? '' : 'Nhấn để bảo vệ trình duyệt của bạn';
+  }
+  clearInterval(timer);
+  if (ST.connected && !busy) {
+    const tick = () => { $('#sub').textContent = `${fmtDur(Date.now() - ST.since)} · ${ST.server?.name || ST.exit?.country || ''}`; };
+    tick(); timer = setInterval(tick, 1000);
+  }
+  renderLocation();
+}
+
+function renderLocation() {
+  const cc = $('#loc-cc'); cc.innerHTML = '';
+  const label = $('#loc-label'), name = $('#loc-name');
+  if (ST.connected && ST.server) {
+    label.textContent = 'Đang kết nối qua';
+    if (ST.server.local) cc.append(h('span', { class: 'bolt local', html: IC.desktop }));
+    else cc.append(ccBadge(ST.exit?.countryCode || ST.server.cc));
+    name.textContent = ST.server.name || [ST.exit?.country, ST.exit?.city].filter(Boolean).join(' · ') || ST.server.host;
+    return;
+  }
+  label.textContent = S.mode === 'premium' ? 'Proxy Premium' : 'Vị trí';
+  if (S.mode === 'premium') { cc.append(h('span', { class: 'bolt', html: IC.gem })); name.textContent = 'Tự động — proxy Premium tốt nhất'; }
+  else if (!S.country || S.country === 'auto') { cc.append(h('span', { class: 'bolt', html: IC.bolt })); name.textContent = 'Tự động — máy chủ nhanh nhất'; }
+  else { cc.append(ccBadge(S.country)); name.textContent = KVPN.countryName(S.country); }
+}
+
+async function refreshIp() {
+  $('#ip-where').textContent = 'Đang kiểm tra IP…';
+  try {
+    const t = performance.now();
+    const info = await KVPN.checkIp(10000);
+    $('#ip').textContent = info.ip;
+    $('#ip').classList.toggle('v6', info.ip.includes(':'));
+    $('#ip-where').textContent = (ST.connected ? 'IP ảo · ' : 'IP thật của bạn · ') + [info.country, info.city].filter(Boolean).join(', ');
+    const c = $('#ip-cc'); c.innerHTML = ''; c.append(ccBadge(info.countryCode, 'lg'));
+    $('#ip-isp').textContent = info.isp || '—';
+    $('#ip-type').textContent = ST.connected ? (ST.server?.ipType || '—') : 'IP thật';
+    const ping = ST.connected ? ST.ping : null;
+    const pe = $('#ip-ping'); pe.className = pingClass(ping); pe.textContent = ping != null ? ping + ' ms' : ST.connected ? '—' : Math.round(performance.now() - t) + ' ms';
+  } catch {
+    $('#ip').textContent = '—';
+    $('#ip-where').textContent = ST.connected ? 'Không kiểm tra được IP qua proxy' : 'Không có kết nối Internet';
+  }
+}
+
+/* ── connect / disconnect ── */
+function onStep(st) {
+  if (st.phase === 'realip') $('#sub').textContent = 'Đang kiểm tra IP thật…';
+  if (st.phase === 'net') $('#sub').textContent = 'Đang tải danh sách Karen Premium…';
+  if (st.phase === 'pinglist') $('#sub').textContent = `Đang đo ping ${st.done}/${st.total} máy chủ…`;
+  if (st.phase === 'try') $('#sub').textContent = `Đang thử ${st.i}/${st.n} · ${st.server.cc && st.server.cc !== '??' ? st.server.cc + ' ' : ''}${st.server.city || st.server.country || st.server.label}`;
+  if (st.phase === 'ping') $('#sub').textContent = 'Đang đo ping…';
+}
+async function connect(target) {
+  if (busy) return;
+  busy = true; $('#status').textContent = 'Đang kết nối…'; render();
+  try {
+    ST = await Remote.connect(target, onStep);
+    busy = false; render();
+    toast(`Đã kết nối · ${ST.exit?.country || ''} ${ST.exit?.ip || ''}`);
+  } catch (e) {
+    busy = false; ST = await Remote.state(); render();
+    toast(e.message, 'err');
+  }
+  refreshIp();
+}
+async function disconnect() {
+  ST = await Remote.disconnect(); render();
+  toast('Đã ngắt kết nối Karen VPN');
+  refreshIp();
+}
+
+/* ── location sheet ── */
+let sheetFilter = '';
+const openSet = new Set();
+async function openSheet(force = false) {
+  $('#sheet').hidden = false;
+  $('#sheet-title').textContent = S.mode === 'premium' ? 'Proxy Premium' : 'Chọn vị trí';
+  $('#q').value = sheetFilter;
+  renderFilters();
+  const list = $('#list');
+  if (S.mode === 'premium') { renderPremium(); return; }
+  if (!freeCache || force) {
+    list.innerHTML = '';
+    list.append(h('div', { class: 'empty' }, h('div', { class: 'spin', style: 'margin:0 auto 10px;color:var(--accent)' }), force ? 'Đang tải danh sách proxy mới…' : 'Đang tải danh sách proxy…'));
+    try { freeCache = await Remote.freeList(force); }
+    catch (e) { list.innerHTML = ''; list.append(h('div', { class: 'empty' }, 'Không tải được danh sách proxy.', h('br'), e.message, h('br'), h('button', { class: 'btn', onclick: () => openSheet(true) }, 'Thử lại'))); return; }
+  }
+  pingMap = await KVPN.pings();
+  renderFree();
+  startPing();
+}
+function renderFilters() {
+  const f = $('#filters'); f.innerHTML = '';
+  if (S.mode === 'premium') { $('#sheet-tools .search').hidden = true; return; }
+  $('#sheet-tools .search').hidden = false;
+  const chip = (label, on, fn) => h('button', { class: 'chip' + (on ? ' on' : ''), onclick: fn }, label);
+  f.append(chip('Chỉ IP dân cư', S.residentialOnly, () => saveS({ residentialOnly: !S.residentialOnly }).then(renderAll).then(() => startPing())));
+  f.append(chip('Ẩn proxy chết', S.hideDead, () => saveS({ hideDead: !S.hideDead }).then(renderAll)));
+  for (const [p, l] of [['http', 'HTTP'], ['socks4', 'SOCKS4'], ['socks5', 'SOCKS5']]) {
+    const on = S.protocols.includes(p);
+    f.append(chip(l, on, () => { const set = new Set(S.protocols); on ? set.delete(p) : set.add(p); if (!set.size) return; saveS({ protocols: [...set] }).then(renderAll).then(() => startPing()); }));
+  }
+  function renderAll() { renderFilters(); renderFree(); }
+}
+/* real ping (measured from this machine), like the desktop app's Ping column */
+let pingMap = {};
+let pinging = false;
+let pingNote = '';
+let renderTimer = null;
+const scheduleRender = () => { if (!renderTimer) renderTimer = setTimeout(() => { renderTimer = null; if (!$('#sheet').hidden && S.mode === 'free') renderFree(); }, 300); };
+async function startPing(force = false) {
+  if (pinging || !freeCache || S.mode !== 'free') return;
+  pingMap = await KVPN.pings();
+  if (!(await KVPN.canPing())) { pingNote = 'Đang bật VPN — hiển thị ping đã đo trước đó'; scheduleRender(); return; }
+  const items = KVPN.filterFree(freeCache.items, S);
+  const todo = force ? items : items.filter((p) => pingMap[KVPN.keyOf(p)] == null);
+  if (!todo.length) return;
+  pinging = true;
+  try {
+    await KVPN.pingMany(todo, async (d, n) => {
+      pingNote = `Đang đo ping ${d}/${n}…`;
+      pingMap = await KVPN.pings(); scheduleRender();
+    });
+    pingNote = '';
+  } catch (e) { pingNote = 'Lỗi đo ping: ' + e.message; }
+  pinging = false;
+  pingMap = await KVPN.pings(); scheduleRender();
+}
+const pingCell = (ms) => (ms > 0 ? h('span', { class: 'r ' + pingClass(ms) }, ms + ' ms')
+  : ms === -1 ? h('span', { class: 'r ping-bad' }, 'Chết')
+  : h('span', { class: 'r' }, pinging ? '…' : '—'));
+
+function renderFree() {
+  const list = $('#list');
+  const keepScroll = list.scrollTop;
+  list.innerHTML = '';
+  let items = KVPN.withPing(KVPN.filterFree(freeCache.items, S), pingMap);
+  const measured = items.filter((p) => p.ping != null).length;
+  const dead = items.filter((p) => p.ping === -1).length;
+  if (S.hideDead) items = items.filter((p) => p.ping !== -1);
+  const q = sheetFilter.trim().toLowerCase();
+  const match = (p) => !q || [p.cc, KVPN.countryName(p.cc, p.country), p.city, p.isp].join(' ').toLowerCase().includes(q);
+  const countries = KVPN.countries(items.filter(match));
+  list.append(h('div', { class: 'meta-line', style: 'padding:0 12px 6px' },
+    `${items.length} máy chủ · ${countries.length} quốc gia · đã ping ${measured}${dead ? ` (${dead} chết)` : ''} · danh sách ${ago(freeCache.at)}`,
+    pingNote ? h('div', { style: 'color:var(--accent);font-weight:600' }, pingNote) : null));
+  requestAnimationFrame(() => { list.scrollTop = keepScroll; });
+  const auto = h('button', { class: 'row' + (!S.country || S.country === 'auto' ? ' sel' : '') },
+    h('span', { class: 'bolt', html: IC.bolt }), h('div', { class: 'body' }, h('div', { class: 't' }, 'Tự động'), h('div', { class: 's' }, 'Kết nối máy chủ nhanh nhất, tự chuyển nếu lỗi')));
+  auto.onclick = async () => { await saveS({ country: 'auto' }); closeSheet(); connect({ type: 'auto' }); };
+  list.append(auto);
+  if (!countries.length) { list.append(h('div', { class: 'empty' }, 'Không có máy chủ phù hợp bộ lọc.', h('br'), 'Thử tắt “Chỉ IP dân cư” hoặc bật thêm giao thức.')); return; }
+  list.append(h('div', { class: 'group' }, 'Quốc gia'));
+  for (const c of countries) {
+    const exp = h('span', { class: 'exp', html: IC.down, title: 'Xem từng máy chủ' });
+    const row = h('button', { class: 'row' + (S.country === c.cc ? ' sel' : '') + (openSet.has(c.cc) ? ' open' : '') },
+      ccBadge(c.cc), h('div', { class: 'body' }, h('div', { class: 't' }, c.name), h('div', { class: 's' }, `${c.count} máy chủ`)),
+      pingCell(c.best), exp);
+    const sub = h('div', { class: 'sub-list', hidden: !openSet.has(c.cc) });
+    row.onclick = async (e) => {
+      if (e.target.closest('.exp')) {
+        openSet.has(c.cc) ? openSet.delete(c.cc) : openSet.add(c.cc);
+        row.classList.toggle('open'); sub.hidden = !sub.hidden;
+        if (!sub.hidden && !sub.childElementCount) fillServers(sub, items.filter((p) => p.cc === c.cc && match(p)));
+        return;
+      }
+      await saveS({ country: c.cc }); closeSheet(); connect({ type: 'country', cc: c.cc });
+    };
+    if (openSet.has(c.cc)) fillServers(sub, items.filter((p) => p.cc === c.cc && match(p)));
+    list.append(row, sub);
+  }
+}
+function fillServers(box, servers) {
+  for (const p of servers.sort(KVPN.byPing).slice(0, 40)) {
+    const r = h('button', { class: 'row' },
+      h('div', { class: 'body' },
+        h('div', { class: 't' }, p.city || KVPN.countryName(p.cc, p.country), h('span', { class: 'tag' }, p.scheme), p.hosting === false ? h('span', { class: 'tag res' }, p.mobile ? 'Mobile' : 'Dân cư') : null),
+        h('div', { class: 's' }, `${p.host}:${p.port} · ${p.isp || ''}`)),
+      pingCell(p.ping));
+    r.onclick = () => { closeSheet(); connect({ type: 'server', server: p }); };
+    box.append(r);
+  }
+}
+let premiumPinged = false;
+async function renderPremium() {
+  const list = $('#list'); list.innerHTML = '';
+  const { edition } = await KVPN.network();
+  const isPublic = edition === 'public';
+  const items = KVPN.withPing(await KVPN.premiumList(), await KVPN.pings());
+  const auto = h('button', { class: 'row' }, h('span', { class: 'bolt', html: IC.gem }), h('div', { class: 'body' }, h('div', { class: 't' }, 'Tự động'), h('div', { class: 's' }, isPublic ? 'Máy chủ Karen Network có ping thấp nhất' : 'Thử lần lượt proxy Premium, ưu tiên ping thấp')));
+  auto.onclick = () => { closeSheet(); connect({ type: 'auto' }); };
+  list.append(auto, h('div', { class: 'group' }, `${isPublic ? 'Karen Network' : 'Danh sách'} (${items.length})`));
+  for (const p of items.sort((a, b) => (a.local ? 1 : 0) - (b.local ? 1 : 0) || KVPN.byPing(a, b))) {
+    const sel = ST.connected && ST.server?.key === KVPN.keyOf(p);
+    const place = [KVPN.countryName(p.cc, p.country), p.city].filter((x) => x && x !== 'Không rõ').join(' · ');
+    let sub;
+    if (p.local) sub = 'SOCKS5 127.0.0.1:10808 · cần mở app Karen VPN';
+    else if (p.builtin) sub = ['Karen Network', place, p.isp].filter(Boolean).join(' · '); // never the address
+    else sub = `${KVPN.labelOf(p).replace(' 🔑', '')} · ${place || 'Chưa kiểm tra'}${p.isp ? ' · ' + p.isp : ''}`;
+    const title = p.name || (p.local ? KVPN.DESKTOP.name : p.host);
+    const r = h('button', { class: 'row' + (sel ? ' sel' : '') },
+      p.local ? h('span', { class: 'bolt local', html: IC.desktop }) : ccBadge(p.cc),
+      h('div', { class: 'body' },
+        h('div', { class: 't' }, title, p.builtin ? h('span', { class: 'tag res' }, 'Karen') : p.user ? h('span', { class: 'tag' }, 'KEY') : null, p.dead ? h('span', { class: 'tag dead' }, 'Lỗi') : null),
+        h('div', { class: 's' }, sub)),
+      pingCell(p.ping));
+    r.onclick = () => { closeSheet(); connect({ type: 'server', server: p }); };
+    list.append(r);
+  }
+  if (!items.filter((p) => !p.local).length) {
+    list.append(isPublic || KVPN.platform !== 'Karen' && KVPN_EDITION === 'public'
+      ? h('div', { class: 'empty' }, KVPN.platform === 'Karen' ? 'Danh sách máy chủ Karen Premium sẽ được tải về khi bạn bấm kết nối, và tự xóa khi bạn đóng Karen.' : 'Karen Premium chỉ có trên trình duyệt Karen.')
+      : h('div', { class: 'empty' }, 'Chưa có proxy Premium.', h('br'), 'Dán nội dung file ip-proxy.txt vào Cài đặt.', h('br'), h('button', { class: 'btn primary', onclick: () => Remote.openOptions() }, 'Mở Cài đặt')));
+  } else if (!isPublic) {
+    list.append(h('div', { style: 'text-align:center;padding:12px' }, h('button', { class: 'btn', onclick: () => Remote.openOptions() }, 'Sửa danh sách Premium')));
+  }
+  // real TCP ping, once per opening (Karen pings its own servers; the extension never sees their address)
+  if (!premiumPinged && await KVPN.canPing()) {
+    premiumPinged = true;
+    pinging = true;
+    await KVPN.pingMany(items.filter((p) => p.builtin || p.host)).catch(() => {});
+    pinging = false;
+    if (!$('#sheet').hidden && S.mode === 'premium') renderPremium();
+  }
+}
+function closeSheet() { $('#sheet').hidden = true; }
+
+async function saveS(patch) { S = await KVPN.saveSettings(patch); return S; }
+
+/* ── boot ── */
+(async () => {
+  setIcons();
+  $('#platform').textContent = KVPN.platform === 'Karen' ? 'Tích hợp trình duyệt Karen' : KVPN.platform === 'Chrome' ? 'Chế độ tiện ích Chrome' : 'Trình duyệt không hỗ trợ proxy';
+  S = await KVPN.settings();
+  ST = await Remote.state();
+  busy = !!ST.busy;
+  render();
+  refreshIp();
+
+  $('#power').onclick = () => (busy ? null : ST.connected ? disconnect() : connect({ type: S.mode === 'free' && S.country !== 'auto' ? 'country' : 'auto', cc: S.country }));
+  $('#cancel').onclick = () => Remote.cancel();
+  $('#ip-refresh').onclick = refreshIp;
+  $('#opt').onclick = (e) => { e.preventDefault(); Remote.openOptions(); };
+  $$('#mode button').forEach((b) => { b.onclick = async () => { await saveS({ mode: b.dataset.mode }); render(); }; });
+  $('#loc').onclick = () => openSheet();
+  $('#sheet-back').onclick = closeSheet;
+  $('#sheet-refresh').onclick = () => (S.mode === 'premium' ? renderPremium() : openSheet(true));
+  $('#sheet-ping').onclick = () => { if (S.mode === 'premium') { premiumPinged = false; renderPremium(); } else startPing(true); };
+  $('#q').addEventListener('input', () => { sheetFilter = $('#q').value; renderFree(); });
+  const toggle = (key) => async () => {
+    await saveS({ [key]: !S[key] }); render();
+    if (ST.connected) { await Remote.reapply(); toast('Đã áp dụng cho kết nối hiện tại'); }
+  };
+  $('#tg-kill').onclick = toggle('killSwitch');
+  $('#tg-rtc').onclick = toggle('webrtc');
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+
+  if (KVPN.platform == null) {
+    $('#power').disabled = true;
+    $('#sub').textContent = 'Trình duyệt này không cho tiện ích điều khiển proxy.';
+  }
+  // preload the free list in the background so the location sheet opens instantly
+  if (S.mode === 'free') Remote.freeList(false).then((c) => { freeCache = c; }).catch(() => {});
+})();

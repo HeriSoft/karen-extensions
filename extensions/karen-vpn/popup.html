@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>Karen VPN</title>
+  <link rel="stylesheet" href="lib/ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="top">
+      <img class="logo" src="icons/icon48.png" alt="">
+      <div class="brand"><b>Karen VPN</b><small id="platform"></small></div>
+      <button class="icon-btn" id="opt" title="Cài đặt Karen VPN"></button>
+    </header>
+
+    <div class="seg" id="mode">
+      <button data-mode="free">Miễn phí</button>
+      <button data-mode="premium"><span class="gem"></span>Premium</button>
+    </div>
+
+    <section class="hero" id="hero">
+      <div class="rings"><i></i><i></i><i></i></div>
+      <button class="power" id="power" title="Kết nối / Ngắt kết nối"></button>
+      <div class="status" id="status">Chưa kết nối</div>
+      <div class="sub" id="sub">Nhấn để bảo vệ trình duyệt của bạn</div>
+      <button class="cancel" id="cancel" hidden>Hủy</button>
+    </section>
+
+    <section class="ipcard" id="ipcard">
+      <div class="ip-main">
+        <span id="ip-cc"></span>
+        <div class="ip-body">
+          <div class="ip" id="ip">—</div>
+          <div class="ip-where" id="ip-where">Đang kiểm tra IP…</div>
+        </div>
+        <button class="icon-btn" id="ip-refresh" title="Kiểm tra lại IP"></button>
+      </div>
+      <div class="ip-stats">
+        <div><span>Nhà mạng</span><b id="ip-isp">—</b></div>
+        <div><span>Loại IP</span><b id="ip-type">—</b></div>
+        <div><span>Ping</span><b id="ip-ping">—</b></div>
+      </div>
+    </section>
+
+    <button class="loc" id="loc">
+      <span id="loc-cc"></span>
+      <div class="loc-body"><small id="loc-label">Vị trí</small><b id="loc-name">Tự động — nhanh nhất</b></div>
+      <span class="chev" id="loc-chev"></span>
+    </button>
+
+    <div class="toggles">
+      <button class="tg" id="tg-kill"><span class="tg-ic" data-ic="lock"></span><span class="tg-t">Kill switch<small>Chặn mạng nếu proxy rớt</small></span><span class="switch"></span></button>
+      <button class="tg" id="tg-rtc"><span class="tg-ic" data-ic="shield"></span><span class="tg-t">Chống rò rỉ WebRTC<small>Ẩn IP thật khỏi trang web</small></span><span class="switch"></span></button>
+    </div>
+
+  </div>
+
+  <div class="sheet" id="sheet" hidden>
+    <header class="sheet-top">
+      <button class="icon-btn" id="sheet-back"></button>
+      <b id="sheet-title">Chọn vị trí</b>
+      <span class="sp"></span>
+      <button class="icon-btn" id="sheet-ping" title="Đo lại ping"></button>
+      <button class="icon-btn" id="sheet-refresh" title="Tải lại danh sách proxy"></button>
+    </header>
+    <div class="sheet-tools" id="sheet-tools">
+      <label class="search"><span data-ic="search"></span><input id="q" placeholder="Tìm quốc gia, thành phố, nhà mạng" spellcheck="false"></label>
+      <div class="filters" id="filters"></div>
+    </div>
+    <div class="list" id="list"></div>
+  </div>
+
+  <script src="lib/config.js"></script>
+  <script src="lib/core.js"></script>
+  <script src="lib/ui.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
