@@ -11,20 +11,20 @@
     <header class="top">
       <img class="logo" src="icons/icon48.png" alt="">
       <div class="brand"><b>Karen VPN</b><small id="platform"></small></div>
-      <button class="icon-btn" id="opt" title="Cài đặt Karen VPN"></button>
+      <button class="icon-btn" id="opt" title="Cài đặt Karen VPN" data-i18n-title="Cài đặt Karen VPN"></button>
     </header>
 
     <div class="seg" id="mode">
-      <button data-mode="free">Miễn phí</button>
+      <button data-mode="free" data-i18n="Miễn phí">Miễn phí</button>
       <button data-mode="premium"><span class="gem"></span>Premium</button>
     </div>
 
     <section class="hero" id="hero">
       <div class="rings"><i></i><i></i><i></i></div>
-      <button class="power" id="power" title="Kết nối / Ngắt kết nối"></button>
-      <div class="status" id="status">Chưa kết nối</div>
-      <div class="sub" id="sub">Nhấn để bảo vệ trình duyệt của bạn</div>
-      <button class="cancel" id="cancel" hidden>Hủy</button>
+      <button class="power" id="power" title="Kết nối / Ngắt kết nối" data-i18n-title="Kết nối / Ngắt kết nối"></button>
+      <div class="status" id="status" data-i18n="Chưa kết nối">Chưa kết nối</div>
+      <div class="sub" id="sub" data-i18n="Nhấn để bảo vệ trình duyệt của bạn">Nhấn để bảo vệ trình duyệt của bạn</div>
+      <button class="cancel" id="cancel" hidden data-i18n="Hủy">Hủy</button>
     </section>
 
     <section class="ipcard" id="ipcard">
@@ -32,26 +32,26 @@
         <span id="ip-cc"></span>
         <div class="ip-body">
           <div class="ip" id="ip">—</div>
-          <div class="ip-where" id="ip-where">Đang kiểm tra IP…</div>
+          <div class="ip-where" id="ip-where" data-i18n="Đang kiểm tra IP…">Đang kiểm tra IP…</div>
         </div>
-        <button class="icon-btn" id="ip-refresh" title="Kiểm tra lại IP"></button>
+        <button class="icon-btn" id="ip-refresh" title="Kiểm tra lại IP" data-i18n-title="Kiểm tra lại IP"></button>
       </div>
       <div class="ip-stats">
-        <div><span>Nhà mạng</span><b id="ip-isp">—</b></div>
-        <div><span>Loại IP</span><b id="ip-type">—</b></div>
+        <div><span data-i18n="Nhà mạng">Nhà mạng</span><b id="ip-isp">—</b></div>
+        <div><span data-i18n="Loại IP">Loại IP</span><b id="ip-type">—</b></div>
         <div><span>Ping</span><b id="ip-ping">—</b></div>
       </div>
     </section>
 
     <button class="loc" id="loc">
       <span id="loc-cc"></span>
-      <div class="loc-body"><small id="loc-label">Vị trí</small><b id="loc-name">Tự động — nhanh nhất</b></div>
+      <div class="loc-body"><small id="loc-label" data-i18n="Vị trí">Vị trí</small><b id="loc-name" data-i18n="Tự động — nhanh nhất">Tự động — nhanh nhất</b></div>
       <span class="chev" id="loc-chev"></span>
     </button>
 
     <div class="toggles">
-      <button class="tg" id="tg-kill"><span class="tg-ic" data-ic="lock"></span><span class="tg-t">Kill switch<small>Chặn mạng nếu proxy rớt</small></span><span class="switch"></span></button>
-      <button class="tg" id="tg-rtc"><span class="tg-ic" data-ic="shield"></span><span class="tg-t">Chống rò rỉ WebRTC<small>Ẩn IP thật khỏi trang web</small></span><span class="switch"></span></button>
+      <button class="tg" id="tg-kill"><span class="tg-ic" data-ic="lock"></span><span class="tg-t"><span data-i18n="Kill switch">Kill switch</span><small data-i18n="Chặn mạng nếu proxy rớt">Chặn mạng nếu proxy rớt</small></span><span class="switch"></span></button>
+      <button class="tg" id="tg-rtc"><span class="tg-ic" data-ic="shield"></span><span class="tg-t"><span data-i18n="Chống rò rỉ WebRTC">Chống rò rỉ WebRTC</span><small data-i18n="Ẩn IP thật khỏi trang web">Ẩn IP thật khỏi trang web</small></span><span class="switch"></span></button>
     </div>
 
   </div>
@@ -59,19 +59,21 @@
   <div class="sheet" id="sheet" hidden>
     <header class="sheet-top">
       <button class="icon-btn" id="sheet-back"></button>
-      <b id="sheet-title">Chọn vị trí</b>
+      <b id="sheet-title" data-i18n="Chọn vị trí">Chọn vị trí</b>
       <span class="sp"></span>
-      <button class="icon-btn" id="sheet-ping" title="Đo lại ping"></button>
-      <button class="icon-btn" id="sheet-refresh" title="Tải lại danh sách proxy"></button>
+      <button class="icon-btn" id="sheet-ping" title="Đo lại ping" data-i18n-title="Đo lại ping"></button>
+      <button class="icon-btn" id="sheet-refresh" title="Tải lại danh sách proxy" data-i18n-title="Tải lại danh sách proxy"></button>
     </header>
     <div class="sheet-tools" id="sheet-tools">
-      <label class="search"><span data-ic="search"></span><input id="q" placeholder="Tìm quốc gia, thành phố, nhà mạng" spellcheck="false"></label>
+      <label class="search"><span data-ic="search"></span><input id="q" placeholder="Tìm quốc gia, thành phố, nhà mạng" spellcheck="false" data-i18n-placeholder="Tìm quốc gia, thành phố, nhà mạng"></label>
       <div class="filters" id="filters"></div>
     </div>
     <div class="list" id="list"></div>
   </div>
 
   <script src="lib/config.js"></script>
+  <script src="lib/i18n-data.js"></script>
+  <script src="lib/i18n.js"></script>
   <script src="lib/core.js"></script>
   <script src="lib/ui.js"></script>
   <script src="popup.js"></script>

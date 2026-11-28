@@ -47,9 +47,9 @@ const fmtDur = (ms) => {
   return `${p(Math.floor(s / 3600))}:${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}`;
 };
 const ago = (t) => {
-  if (!t) return 'chưa tải';
+  if (!t) return _t('chưa tải');
   const m = Math.round((Date.now() - t) / 60000);
-  return m < 1 ? 'vừa xong' : m < 60 ? `${m} phút trước` : m < 1440 ? `${Math.round(m / 60)} giờ trước` : `${Math.round(m / 1440)} ngày trước`;
+  return m < 1 ? _t('vừa xong') : m < 60 ? _t("{0} phút trước", m) : m < 1440 ? _t("{0} giờ trước", Math.round(m / 60)) : _t("{0} ngày trước", Math.round(m / 1440));
 };
 function toast(msg, kind = '') {
   $$('.toast').forEach((t) => t.remove());
@@ -71,7 +71,7 @@ if (VIA_BG) {
 }
 async function bg(cmd, extra = {}) {
   const r = await chrome.runtime.sendMessage({ cmd, ...extra });
-  if (!r) throw new Error('Không liên lạc được với Karen VPN');
+  if (!r) throw new Error(_t('Không liên lạc được với Karen VPN'));
   if (!r.ok) throw new Error(r.error);
   return r.r;
 }
@@ -98,3 +98,6 @@ const Remote = {
     window.open(url);
   },
 };
+
+// translate static HTML (popup/options load this script at the end of <body>)
+if (globalThis.document) applyI18nDom();

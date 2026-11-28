@@ -1,17 +1,26 @@
 {
   "name": "Karen — tiện ích độc quyền",
-  "updated": "2026-11-28T02:15:56.309Z",
+  "updated": "2026-11-28T03:04:27.628Z",
   "extensions": [
     {
       "id": "karen-vpn",
       "name": "Karen VPN",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "description": "VPN của Karen: proxy IP dân cư miễn phí và Karen Premium, đo ping thật, kill switch, chống rò rỉ WebRTC.",
+      "description_i18n": {
+        "en": "Karen's VPN: free residential IP proxies and Karen Premium, real ping, kill switch, WebRTC leak protection.",
+        "ja": "Karen の VPN: 無料の住宅用 IP プロキシと Karen Premium、実測 Ping、キルスイッチ、WebRTC 漏えい防止。",
+        "ko": "Karen의 VPN: 무료 주거용 IP 프록시와 Karen Premium, 실제 Ping 측정, 킬 스위치, WebRTC 유출 방지.",
+        "zh-CN": "Karen 的 VPN：免费住宅 IP 代理和 Karen Premium，真实延迟测速、断网保护、防止 WebRTC 泄露。",
+        "zh-TW": "Karen 的 VPN：免費住宅 IP Proxy 與 Karen Premium，實測延遲、斷線保護、防止 WebRTC 外洩。",
+        "th": "VPN ของ Karen: พร็อกซี IP บ้านฟรีและ Karen Premium วัด ping จริง Kill switch ป้องกัน WebRTC รั่วไหล",
+        "id": "VPN Karen: proxy IP residensial gratis dan Karen Premium, ping asli, kill switch, perlindungan kebocoran WebRTC."
+      },
       "author": "Karen",
       "icon": "https://raw.githubusercontent.com/HeriSoft/karen-extensions/main/extensions/karen-vpn/icons/icon128.png",
-      "download": "https://github.com/HeriSoft/karen-extensions/releases/download/karen-vpn-v1.0.2/karen-vpn-1.0.2.zip",
-      "sha256": "2ca0ef2c521fbe4bfefa4a4d388941a824dd0482efea1a590c94b9e2ecf67d51",
-      "size": 43684,
+      "download": "https://github.com/HeriSoft/karen-extensions/releases/download/karen-vpn-v1.0.3/karen-vpn-1.0.3.zip",
+      "sha256": "22c1c835bf26dea430e8e7bb6243e9f75d5f8d30c8e0d463574ee687f771c174",
+      "size": 68494,
       "tags": [
         "vpn",
         "proxy",

@@ -11,7 +11,7 @@
   const HAS_CHROME_PROXY = !!(G.chrome && G.chrome.proxy && G.chrome.proxy.settings);
 
   const PROXYSCRAPE = 'https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&proxy_format=protocolipport&format=json';
-  const DESKTOP = { scheme: 'socks5', host: '127.0.0.1', port: 10808, user: '', pass: '', name: 'Ứng dụng Karen VPN trên máy', local: true };
+  const DESKTOP = { scheme: 'socks5', host: '127.0.0.1', port: 10808, user: '', pass: '', name: _t('Ứng dụng Karen VPN trên máy'), local: true };
 
   const DEFAULTS = {
     mode: 'free',                 // free | premium
@@ -31,17 +31,13 @@
     testTimeout: 10000,
   };
 
-  const COUNTRY_VI = {
-    VN: 'Việt Nam', US: 'Hoa Kỳ', JP: 'Nhật Bản', KR: 'Hàn Quốc', CN: 'Trung Quốc', HK: 'Hồng Kông', TW: 'Đài Loan',
-    SG: 'Singapore', TH: 'Thái Lan', ID: 'Indonesia', MY: 'Malaysia', PH: 'Philippines', IN: 'Ấn Độ', KH: 'Campuchia',
-    LA: 'Lào', BD: 'Bangladesh', PK: 'Pakistan', DE: 'Đức', FR: 'Pháp', GB: 'Anh', NL: 'Hà Lan', RU: 'Nga', UA: 'Ukraina',
-    PL: 'Ba Lan', IT: 'Ý', ES: 'Tây Ban Nha', SE: 'Thụy Điển', FI: 'Phần Lan', CH: 'Thụy Sĩ', TR: 'Thổ Nhĩ Kỳ',
-    BR: 'Brazil', AR: 'Argentina', MX: 'Mexico', CO: 'Colombia', CA: 'Canada', AU: 'Úc', NZ: 'New Zealand',
-    EG: 'Ai Cập', ZA: 'Nam Phi', NG: 'Nigeria', KE: 'Kenya', IR: 'Iran', IQ: 'Iraq', AE: 'UAE', SA: 'Ả Rập Xê Út',
-    IL: 'Israel', EC: 'Ecuador', PE: 'Peru', CL: 'Chile', VE: 'Venezuela', CZ: 'Séc', RO: 'Romania', HU: 'Hungary',
-    BG: 'Bulgaria', GR: 'Hy Lạp', PT: 'Bồ Đào Nha', AT: 'Áo', BE: 'Bỉ', DK: 'Đan Mạch', NO: 'Na Uy', IE: 'Ireland',
+  // Country names in the current UI language (Intl), e.g. JP → "Nhật Bản" / "Japan" / "日本"
+  let regionNames = null;
+  try { regionNames = new Intl.DisplayNames([G.KVPN_LOCALE || 'vi-VN'], { type: 'region' }); } catch {}
+  const countryName = (cc, fallback) => {
+    if (cc && /^[A-Z]{2}$/.test(cc)) { try { const n = regionNames && regionNames.of(cc); if (n && n !== cc) return n; } catch {} }
+    return fallback || cc || _t('Không rõ');
   };
-  const countryName = (cc, fallback) => COUNTRY_VI[cc] || fallback || cc || 'Không rõ';
 
   /* ── storage (chrome.storage.local, falls back to localStorage) ── */
   const hasChromeStorage = !!(G.chrome && G.chrome.storage && G.chrome.storage.local);
@@ -90,7 +86,7 @@
   }
   const keyOf = (p) => (p.builtin ? `karen://${p.id}` : `${p.auto ? 'auto' : p.scheme}://${p.user ? p.user + '@' : ''}${p.host}:${p.port}`);
   const labelOf = (p) => (p.builtin ? 'Karen Network' : `${p.auto ? 'auto' : p.scheme}://${p.host}:${p.port}${p.user ? ' 🔑' : ''}`);
-  const ipType = (p) => (p.hosting == null ? '' : p.mobile ? 'Mobile' : p.hosting ? 'Datacenter' : 'Dân cư');
+  const ipType = (p) => (p.hosting == null ? '' : p.mobile ? _t('Mobile') : p.hosting ? _t('Datacenter') : _t('Dân cư'));
 
   /* ── helpers ── */
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -103,7 +99,7 @@
   async function checkIp(ms = 10000) {
     const r = await fetchT('https://ipwho.is/?r=' + Math.random().toString(36).slice(2), {}, ms);
     const j = await r.json();
-    if (!j.success && !j.ip) throw new Error(j.message || 'Không tra cứu được IP');
+    if (!j.success && !j.ip) throw new Error(j.message || _t('Không tra cứu được IP'));
     return { ip: j.ip, country: countryName(j.country_code, j.country), countryCode: j.country_code || '', city: j.city || '', isp: j.connection?.isp || j.connection?.org || '' };
   }
   async function measurePing(ms = 8000) {
@@ -250,7 +246,7 @@
       }
       const seen = new Set();
       items = items.filter((p) => { const k = keyOf(p); if (seen.has(k)) return false; seen.add(k); return true; });
-      if (!items.length) throw new Error('Nguồn proxy không trả về máy chủ nào');
+      if (!items.length) throw new Error(_t('Nguồn proxy không trả về máy chủ nào'));
       const cache = { at: Date.now(), items };
       await Store.set('freeList', cache);
       return cache;
@@ -359,7 +355,7 @@
         // Chrome/Edge can't log in to SOCKS5 (Karen can, through its local relay) → skip there
         if (Platform.name === 'Chrome' && scheme === 'socks5' && hasAuth) continue;
         const q = { ...p, scheme };
-        await Platform.apply(q, { bypass: s.bypass, killSwitch: true, webrtc: s.webrtc }, { name: 'Đang thử ' + labelOf(q), testing: true });
+        await Platform.apply(q, { bypass: s.bypass, killSwitch: true, webrtc: s.webrtc }, { name: _t('Đang thử ') + labelOf(q), testing: true });
         await sleep(150);
         try {
           const info = await checkIp(s.testTimeout);
@@ -371,8 +367,8 @@
     },
 
     async connect(target = { type: 'auto' }, onStep = () => {}) {
-      if (!Platform) throw new Error('Trình duyệt này không hỗ trợ điều khiển proxy.');
-      if (busy) throw new Error('Karen VPN đang bận, vui lòng đợi.');
+      if (!Platform) throw new Error(_t('Trình duyệt này không hỗ trợ điều khiển proxy.'));
+      if (busy) throw new Error(_t('Karen VPN đang bận, vui lòng đợi.'));
       busy = true; cancelled = false;
       try {
         const s = await this.settings();
@@ -391,7 +387,7 @@
           locked = net.locked;
           const ownProxies = (await this.premiumList()).some((p) => !p.builtin);
           if (locked && (target.server?.builtin || (target.type !== 'server' && !ownProxies))) {
-            throw new Error('PRO_REQUIRED: Karen Premium chỉ dành cho người dùng Pro.');
+            throw new Error(_t('PRO_REQUIRED: Karen Premium chỉ dành cho người dùng Pro.'));
           }
         }
         if (s.mode === 'premium' && IS_KAREN && G.karenVPN.fetchNetwork && !locked && (target.type !== 'server' || target.server?.builtin)) {
@@ -400,7 +396,7 @@
           netMemo = null;
         }
         const list = (await this.candidates(target, s, onStep)).slice(0, target.type === 'server' ? 1 : s.maxTries);
-        if (!list.length) throw new Error(s.mode === 'premium' ? ((await this.network()).edition === 'public' ? 'Không tải được danh sách Karen Premium. Kiểm tra kết nối mạng rồi thử lại.' : 'Chưa có proxy Premium. Hãy dán nội dung ip-proxy.txt trong Cài đặt.') : 'Không có máy chủ phù hợp bộ lọc. Thử tắt “Chỉ IP dân cư” hoặc chọn quốc gia khác.');
+        if (!list.length) throw new Error(s.mode === 'premium' ? ((await this.network()).edition === 'public' ? _t('Không tải được danh sách Karen Premium. Kiểm tra kết nối mạng rồi thử lại.') : _t('Chưa có proxy Premium. Hãy dán nội dung ip-proxy.txt trong Cài đặt.')) : _t('Không có máy chủ phù hợp bộ lọc. Thử tắt “Chỉ IP dân cư” hoặc chọn quốc gia khác.'));
         for (let i = 0; i < list.length; i++) {
           if (cancelled) break;
           const p = list[i];
@@ -427,7 +423,7 @@
         }
         await Platform.clear();
         await Store.set('state', { connected: false });
-        throw new Error(cancelled ? 'Đã hủy kết nối.' : `Đã thử ${list.length} máy chủ nhưng không máy nào hoạt động. Hãy thử lại hoặc tải lại danh sách.`);
+        throw new Error(cancelled ? _t('Đã hủy kết nối.') : _t("Đã thử {0} máy chủ nhưng không máy nào hoạt động. Hãy thử lại hoặc tải lại danh sách.", list.length));
       } finally { busy = false; cancelled = false; }
     },
     cancel() { cancelled = true; },
@@ -435,7 +431,7 @@
     /* Karen Pro */
     async license() { return IS_KAREN && G.karenVPN.license ? G.karenVPN.license() : null; },
     async activateLicense(key) {
-      if (!IS_KAREN || !G.karenVPN.activateLicense) throw new Error('Kích hoạt Pro chỉ có trong trình duyệt Karen.');
+      if (!IS_KAREN || !G.karenVPN.activateLicense) throw new Error(_t('Kích hoạt Pro chỉ có trong trình duyệt Karen.'));
       const st = await G.karenVPN.activateLicense(key);
       netMemo = null;
       return st;
@@ -467,8 +463,8 @@
 
     /* check every premium proxy (like the desktop "📶 Kiểm tra"), then restore the previous connection */
     async probePremium(onResult = () => {}) {
-      if (!Platform) throw new Error('Trình duyệt này không hỗ trợ điều khiển proxy.');
-      if (busy) throw new Error('Karen VPN đang bận.');
+      if (!Platform) throw new Error(_t('Trình duyệt này không hỗ trợ điều khiển proxy.'));
+      if (busy) throw new Error(_t('Karen VPN đang bận.'));
       const before = await this.state();
       const s = await this.settings();
       if (IS_KAREN && G.karenVPN.fetchNetwork) { try { await G.karenVPN.fetchNetwork(); } catch {} netMemo = null; }

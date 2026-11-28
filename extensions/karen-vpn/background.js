@@ -1,6 +1,6 @@
 /* Karen VPN — background service worker (Chrome/Edge).  © 2026 Karen
  * In Karen browser the popup drives the connection through window.karenVPN instead. */
-importScripts('lib/config.js', 'lib/core.js');
+importScripts('lib/config.js', 'lib/i18n-data.js', 'lib/i18n.js', 'lib/core.js');
 
 const HAS_PROXY = !!(chrome.proxy && chrome.proxy.settings);
 
@@ -31,7 +31,7 @@ if (HAS_PROXY) {
         case 'reapply': return KVPN.reapply();
         case 'freeList': return KVPN.freeList(!!msg.force);
         case 'probePremium': return KVPN.probePremium((key, info) => notify({ evt: 'probe', key, info }));
-        default: throw new Error('Lệnh không hợp lệ');
+        default: throw new Error(_t('Lệnh không hợp lệ'));
       }
     })().then((r) => sendResponse({ ok: true, r }), (e) => sendResponse({ ok: false, error: e.message }));
     return true;
@@ -41,7 +41,7 @@ if (HAS_PROXY) {
     const st = await KVPN.state();
     await chrome.action.setBadgeText({ text: st.connected ? (st.exit?.countryCode || 'ON') : '' });
     await chrome.action.setBadgeBackgroundColor({ color: '#12b886' });
-    await chrome.action.setTitle({ title: st.connected ? `Karen VPN — đã kết nối (${st.exit?.country || ''} · ${st.exit?.ip || ''})` : 'Karen VPN — chưa kết nối' });
+    await chrome.action.setTitle({ title: st.connected ? _t("Karen VPN — đã kết nối ({0} · {1})", st.exit?.country || '', st.exit?.ip || '') : _t('Karen VPN — chưa kết nối') });
   }
   chrome.storage.onChanged.addListener((ch) => { if (ch.state) badge(); });
   chrome.runtime.onStartup.addListener(badge);
