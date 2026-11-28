@@ -51,7 +51,8 @@ function renderLocation() {
     return;
   }
   label.textContent = S.mode === 'premium' ? 'Proxy Premium' : 'Vị trí';
-  if (S.mode === 'premium') { cc.append(h('span', { class: 'bolt', html: IC.gem })); name.textContent = 'Tự động — proxy Premium tốt nhất'; }
+  if (S.mode === 'premium' && NET.locked && NET.edition === 'public') { cc.append(h('span', { class: 'bolt', html: IC.lock })); name.textContent = 'Cần gói Pro — bấm để kích hoạt'; }
+  else if (S.mode === 'premium') { cc.append(h('span', { class: 'bolt', html: IC.gem })); name.textContent = 'Tự động — proxy Premium tốt nhất'; }
   else if (!S.country || S.country === 'auto') { cc.append(h('span', { class: 'bolt', html: IC.bolt })); name.textContent = 'Tự động — máy chủ nhanh nhất'; }
   else { cc.append(ccBadge(S.country)); name.textContent = KVPN.countryName(S.country); }
 }
@@ -92,9 +93,52 @@ async function connect(target) {
     toast(`Đã kết nối · ${ST.exit?.country || ''} ${ST.exit?.ip || ''}`);
   } catch (e) {
     busy = false; ST = await Remote.state(); render();
+    if (/^PRO_REQUIRED/.test(e.message)) { openProSheet(); return; }
     toast(e.message, 'err');
   }
   refreshIp();
+}
+
+/* ── Karen Pro (one Pro key for all Karen products) ── */
+let NET = { locked: false, edition: 'dev' };
+async function loadNet() { NET = await KVPN.network().catch(() => NET); return NET; }
+async function openProSheet() {
+  $('#sheet').hidden = false;
+  $('#sheet-title').textContent = 'Karen Pro';
+  $('#sheet-tools').hidden = true;
+  $('#sheet-ping').hidden = $('#sheet-refresh').hidden = true;
+  const list = $('#list'); list.innerHTML = '';
+  if (KVPN.platform !== 'Karen') {
+    list.append(h('div', { class: 'empty' }, 'Karen Premium chỉ có trên trình duyệt Karen.'));
+    return;
+  }
+  const st = (await KVPN.license()) || {};
+  const input = h('input', { class: 'pro-input', placeholder: 'VSPRO-XXXX-XXXX-XXXX', spellcheck: 'false' });
+  const msg = h('div', { class: 'pro-msg' });
+  const go = h('button', { class: 'btn primary', style: 'width:100%' }, 'Kích hoạt Pro');
+  const activate = async () => {
+    go.disabled = true; go.textContent = 'Đang kiểm tra với máy chủ…'; msg.textContent = ''; msg.className = 'pro-msg';
+    try {
+      const r = await KVPN.activateLicense(input.value);
+      await loadNet(); render();
+      if (r.valid) { toast('Đã mở khóa Karen Premium'); closeSheet(); return; }
+      msg.textContent = r.message; msg.classList.add('err');
+    } catch (e) { msg.textContent = String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); msg.classList.add('err'); }
+    go.disabled = false; go.textContent = 'Kích hoạt Pro';
+  };
+  go.onclick = activate;
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') activate(); });
+  list.append(h('div', { class: 'pro-box' },
+    h('div', { class: 'pro-ic', html: IC.gem }),
+    h('div', { class: 'pro-title' }, 'Karen Premium dành cho người dùng Pro'),
+    h('div', { class: 'pro-sub' }, 'Dùng chung key Pro cho mọi sản phẩm của Karen. Nếu bạn đã mua Pro của Karen trên máy này, nhập đúng key đó để mở khóa máy chủ Karen Premium.'),
+    st.valid ? null : h('div', { class: 'pro-state' }, st.message || 'Chưa kích hoạt Pro.'),
+    input, go, msg,
+    h('div', { class: 'pro-hwid' }, 'Mã máy (HWID): ', h('code', {}, st.hwid || '—')),
+    st.upgradeUrl
+      ? h('button', { class: 'btn', style: 'width:100%;margin-top:8px', onclick: () => karenVPN.openUpgrade && karenVPN.openUpgrade() }, 'Nâng cấp lên Pro')
+      : h('div', { class: 'pro-sub', style: 'margin-top:10px' }, 'Chưa có key? Liên hệ Karen để nâng cấp Pro — gửi kèm mã máy ở trên.')));
+  setTimeout(() => input.focus(), 50);
 }
 async function disconnect() {
   ST = await Remote.disconnect(); render();
@@ -106,7 +150,10 @@ async function disconnect() {
 let sheetFilter = '';
 const openSet = new Set();
 async function openSheet(force = false) {
+  if (S.mode === 'premium' && NET.locked && NET.edition === 'public') return openProSheet();
   $('#sheet').hidden = false;
+  $('#sheet-tools').hidden = false;
+  $('#sheet-ping').hidden = $('#sheet-refresh').hidden = false;
   $('#sheet-title').textContent = S.mode === 'premium' ? 'Proxy Premium' : 'Chọn vị trí';
   $('#q').value = sheetFilter;
   renderFilters();
@@ -270,11 +317,17 @@ async function saveS(patch) { S = await KVPN.saveSettings(patch); return S; }
   render();
   refreshIp();
 
-  $('#power').onclick = () => (busy ? null : ST.connected ? disconnect() : connect({ type: S.mode === 'free' && S.country !== 'auto' ? 'country' : 'auto', cc: S.country }));
+  await loadNet(); render();
+  $('#power').onclick = () => {
+    if (busy) return null;
+    if (ST.connected) return disconnect();
+    if (S.mode === 'premium' && NET.locked && NET.edition === 'public') return openProSheet();
+    return connect({ type: S.mode === 'free' && S.country !== 'auto' ? 'country' : 'auto', cc: S.country });
+  };
   $('#cancel').onclick = () => Remote.cancel();
   $('#ip-refresh').onclick = refreshIp;
   $('#opt').onclick = (e) => { e.preventDefault(); Remote.openOptions(); };
-  $$('#mode button').forEach((b) => { b.onclick = async () => { await saveS({ mode: b.dataset.mode }); render(); }; });
+  $$('#mode button').forEach((b) => { b.onclick = async () => { await saveS({ mode: b.dataset.mode }); await loadNet(); render(); }; });
   $('#loc').onclick = () => openSheet();
   $('#sheet-back').onclick = closeSheet;
   $('#sheet-refresh').onclick = () => (S.mode === 'premium' ? renderPremium() : openSheet(true));

@@ -4,7 +4,7 @@ Danh mục tiện ích chính thức cho **trình duyệt Karen**. Karen đọc 
 
 | Tiện ích | Phiên bản | Mô tả | |
 |---|---|---|---|
-| Karen VPN | 1.0.1 | VPN của Karen: proxy IP dân cư miễn phí và Karen Premium, đo ping thật, kill switch, chống rò rỉ WebRTC. | [Tải](https://github.com/HeriSoft/karen-extensions/releases/download/karen-vpn-v1.0.1/karen-vpn-1.0.1.zip) |
+| Karen VPN | 1.0.2 | VPN của Karen: proxy IP dân cư miễn phí và Karen Premium, đo ping thật, kill switch, chống rò rỉ WebRTC. | [Tải](https://github.com/HeriSoft/karen-extensions/releases/download/karen-vpn-v1.0.2/karen-vpn-1.0.2.zip) |
 
 Dữ liệu trả phí (ví dụ danh sách **Karen Premium** của Karen VPN) không nằm trong repo này: Karen tải riêng khi người dùng bấm kết nối và xóa ngay khi đóng trình duyệt.
 

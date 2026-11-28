@@ -303,12 +303,12 @@
     /* edition + Karen Network (built-in servers provided by the Karen browser) */
     async network() {
       if (netMemo && Date.now() - netMemo.at < 20000) return netMemo.v;
-      let servers = [], browserEdition = null;
+      let servers = [], browserEdition = null, pro = null, locked = !IS_KAREN;
       if (IS_KAREN && G.karenVPN.builtin) {
-        try { const r = await G.karenVPN.builtin(); servers = r.servers || []; browserEdition = r.edition; } catch {}
+        try { const r = await G.karenVPN.builtin(); servers = r.servers || []; browserEdition = r.edition; pro = r.pro || null; locked = !!r.locked; } catch {}
       }
       const edition = G.KVPN_EDITION === 'public' || browserEdition === 'public' ? 'public' : 'dev';
-      netMemo = { at: Date.now(), v: { edition, servers } };
+      netMemo = { at: Date.now(), v: { edition, servers, pro, locked } };
       return netMemo.v;
     },
 
@@ -382,7 +382,19 @@
           try { await Store.set('realIp', (await checkIp(8000)).ip); } catch {}
         }
         // Karen Premium: the list is downloaded from Karen's GitHub only now (Karen deletes it when it closes).
-        if (s.mode === 'premium' && IS_KAREN && G.karenVPN.fetchNetwork && (target.type !== 'server' || target.server?.builtin)) {
+        // Karen Premium needs Karen Pro (the Pro key shared by Karen products) — checked again by Karen itself
+        // Rule: Karen Network servers need Pro. (Your own proxies in the dev edition don't.)
+        let locked = false;
+        if (s.mode === 'premium' && IS_KAREN) {
+          netMemo = null;
+          const net = await this.network();
+          locked = net.locked;
+          const ownProxies = (await this.premiumList()).some((p) => !p.builtin);
+          if (locked && (target.server?.builtin || (target.type !== 'server' && !ownProxies))) {
+            throw new Error('PRO_REQUIRED: Karen Premium chỉ dành cho người dùng Pro.');
+          }
+        }
+        if (s.mode === 'premium' && IS_KAREN && G.karenVPN.fetchNetwork && !locked && (target.type !== 'server' || target.server?.builtin)) {
           onStep({ phase: 'net' });
           try { await G.karenVPN.fetchNetwork(); } catch (e) { if (target.type === 'server') throw e; }
           netMemo = null;
@@ -419,6 +431,15 @@
       } finally { busy = false; cancelled = false; }
     },
     cancel() { cancelled = true; },
+
+    /* Karen Pro */
+    async license() { return IS_KAREN && G.karenVPN.license ? G.karenVPN.license() : null; },
+    async activateLicense(key) {
+      if (!IS_KAREN || !G.karenVPN.activateLicense) throw new Error('Kích hoạt Pro chỉ có trong trình duyệt Karen.');
+      const st = await G.karenVPN.activateLicense(key);
+      netMemo = null;
+      return st;
+    },
 
     async disconnect() {
       cancelled = true;

@@ -1,17 +1,17 @@
 {
   "name": "Karen — tiện ích độc quyền",
-  "updated": "2026-11-27T18:20:04.742Z",
+  "updated": "2026-11-28T02:15:56.309Z",
   "extensions": [
     {
       "id": "karen-vpn",
       "name": "Karen VPN",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "VPN của Karen: proxy IP dân cư miễn phí và Karen Premium, đo ping thật, kill switch, chống rò rỉ WebRTC.",
       "author": "Karen",
       "icon": "https://raw.githubusercontent.com/HeriSoft/karen-extensions/main/extensions/karen-vpn/icons/icon128.png",
-      "download": "https://github.com/HeriSoft/karen-extensions/releases/download/karen-vpn-v1.0.1/karen-vpn-1.0.1.zip",
-      "sha256": "1ae1d2d97ccdce931bc2403046245aab94795717d43461a43e8f19885e155692",
-      "size": 42227,
+      "download": "https://github.com/HeriSoft/karen-extensions/releases/download/karen-vpn-v1.0.2/karen-vpn-1.0.2.zip",
+      "sha256": "2ca0ef2c521fbe4bfefa4a4d388941a824dd0482efea1a590c94b9e2ecf67d51",
+      "size": 43684,
       "tags": [
         "vpn",
         "proxy",

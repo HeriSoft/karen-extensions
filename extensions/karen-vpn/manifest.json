@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Karen VPN",
   "short_name": "Karen VPN",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Karen VPN cho trình duyệt — đi Internet qua proxy IP dân cư (Miễn phí & Premium). © Karen.",
   "author": "Karen",
   "homepage_url": "https://karen.local/vpn",
